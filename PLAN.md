@@ -3,7 +3,8 @@
 Living document. Update at the end of every session. Source of truth for cross-session continuity.
 
 **Last updated:** 2026-05-17
-**Current focus:** Phase 1 (core systems) — about to start pause/save/timer bundle
+**Current focus:** Phase 1 — starting with 1.1 LevelData + 1.2 TextMeshPro + 1.3 GameManager bundle (foundation before anything else)
+**Next chunk:** 1.1 → 1.2 → 1.3 (small, self-contained, unblocks the rest of Phase 1)
 
 ---
 
@@ -41,38 +42,50 @@ Living document. Update at the end of every session. Source of truth for cross-s
 
 ## Plan — Phased
 
-### Phase 1: Core systems (foundation)
+Ordering reflects actual build dependencies — each step assumes the previous step exists.
 
-- [ ] **Proper pause** — replace `PlayerController.TogglePause` with `Time.timeScale = 0` pause owned by a `GameManager` / `PauseController`. Pause menu UI overlay with Resume / Restart / Main Menu buttons.
-- [ ] **Save system** — `SaveData` class with `Dictionary<string, LevelRecord>`, JSON to `Application.persistentDataPath/save.json`. `SaveManager` static API: `Load()`, `Save()`, `Reset()`, `SetBestTime(id, time)`. Auto-save on level complete + settings change.
-- [ ] **Level timer** — `LevelTimer` MonoBehaviour. Starts on first horizontal input OR leaving StartArea. Stops on EndArea trigger. `MM:SS.fff` display top-center. Respects pause via `Time.deltaTime`.
-- [ ] **GameManager** — singleton owning level lifecycle (Start / Playing / Paused / Dead / Complete states), wires timer + save + pause together.
+### Phase 1: Core loop (foundation)
 
-### Phase 2: Content & progression
+The goal of this phase is a complete single-level loop: start → play → die-or-finish → restart, with timing and persistence. After Phase 1, the game is "real" — just missing menus, audio, and polish.
 
-- [ ] **Star tiers** — add `threeStarTime`, `twoStarTime`, `oneStarTime` to `LevelData` SO. Compute stars on complete, write to save only if improved.
-- [ ] **Level unlocking** — `LevelData.unlockRequirements: string[]` (IDs that must be complete). `LevelManager.IsUnlocked(id)`.
-- [ ] **Main menu scene** — Play / Settings / Quit buttons.
-- [ ] **Level select scene** — grid populated from `LevelDatabase` SO. Each button: name, best time, stars (★★☆), locked state.
-- [ ] **Settings menu** — Master/SFX/Music volume sliders (AudioMixer), Fullscreen toggle, Resolution dropdown, Vsync toggle, Reset Save button (with confirm).
+- [ ] **1.1 LevelData ScriptableObject** — minimal: `string id`, `string displayName`, `string sceneName`, `float threeStarTime`, `float twoStarTime`, `float oneStarTime`, `string[] unlockRequirements`. Create asset for the existing test level. Used by everything downstream.
+- [ ] **1.2 TextMeshPro install + setup** — import TMP Essentials. Place a `Press Start 2P` font in `Assets/Fonts/`. Migrate existing `UnityEngine.UI.Text` (placement counter) to TMP. Do this now to avoid migration cost later.
+- [ ] **1.3 GameManager singleton + state machine** — states: `Intro / Playing / Paused / Dead / Complete`. DontDestroyOnLoad. Owns current `LevelData`. Fires events: `LevelStarted`, `LevelPaused`, `LevelResumed`, `LevelEnded(result)`. Subscribes to `PlayerDied` + `LevelCompleted` from event bus.
+- [ ] **1.4 Death + restart flow** — death overlay UI (full-screen dim + "You died" + Restart / Menu buttons). Reload current scene on restart. Wire to `GameManager.Dead` state.
+- [ ] **1.5 Level complete overlay** — overlay shown on `Complete` state. Shows finish time + star count (placeholder until 1.7). Buttons: Restart / Next (disabled until level select exists) / Menu.
+- [ ] **1.6 Pause menu** — `Time.timeScale = 0` driven. ESC opens overlay with Resume / Restart / Settings (disabled) / Menu (disabled). Remove the pause code currently in `PlayerController`. Verify physics + animations + timer all halt cleanly.
+- [ ] **1.7 Level timer** — `LevelTimer` component owned by GameManager. Starts on `LevelStarted` event (fires on first horizontal input OR exit of StartArea). Stops on `LevelEnded`. `MM:SS.fff` TMP display top-center. Respects pause via `Time.deltaTime`.
+- [ ] **1.8 Save system** — `SaveData { Dictionary<string, LevelRecord> }`, `LevelRecord { float bestTime, int stars, bool completed }`. JSON via `JsonUtility` (note: needs a wrapper since `JsonUtility` doesn't serialize dictionaries directly — use `[Serializable] List<KVPair>`). Path: `Application.persistentDataPath/save.json`. Static `SaveManager` API. Auto-save on `LevelEnded`. Editor `Sidekickers → Reset Save` menu item for debugging.
+- [ ] **1.9 Star computation** — on `LevelEnded(Complete)`, compute stars from time vs thresholds. Update save only if improved. Wire result into the complete overlay (1.5).
+
+### Phase 2: Menus & progression
+
+Needs Phase 1 done. This is where the game gets a proper front end.
+
+- [ ] **2.1 MainMenu scene** — Play / Settings / Quit buttons. Auto-loaded on game start (change build settings scene order).
+- [ ] **2.2 LevelDatabase ScriptableObject** — list of `LevelData`. Single source of truth for which levels exist + their order.
+- [ ] **2.3 LevelSelect scene** — grid populated from `LevelDatabase`. Each button shows name, best time, ★★☆, locked icon. Clicking loads the level scene.
+- [ ] **2.4 Level unlocking** — `LevelManager.IsUnlocked(id)` checks save against `LevelData.unlockRequirements`. Level select greys out locked entries.
+- [ ] **2.5 Settings menu** — Master / SFX / Music volume sliders (placeholder until audio exists, but wire to PlayerPrefs now). Fullscreen toggle, Resolution dropdown, Vsync toggle, Reset Save button (with confirm). Accessible from MainMenu and pause menu.
+- [ ] **2.6 Scene flow** — Main → LevelSelect → Level → (Complete overlay → Next button → next level OR back to LevelSelect).
 
 ### Phase 3: Audio
 
-- [ ] **AudioManager** — singleton, AudioSource pool (~8) + dedicated music source. Enum-based API: `AudioManager.PlaySfx(SfxId.Jump)`.
-- [ ] **AudioMixer** — Master / SFX / Music groups, wired to settings sliders.
-- [ ] **Source SFX pack** — Kenney.nl platformer + UI pack (CC0). Optionally jsfxr for custom retro generation.
-- [ ] **Wire events** — PlayerJumped, PlayerLanded, PlayerBoosted, PlayerSpringed, PlayerDied, LevelCompleted, ItemPlaced, UIClick.
-- [ ] **Music** — at least one looping track per scene type (menu / gameplay).
+- [ ] **3.1 AudioMixer asset** — Master / SFX / Music groups with exposed volume params. Wire to Settings sliders.
+- [ ] **3.2 AudioManager singleton** — AudioSource pool (~8) + dedicated music source. Enum-based API: `AudioManager.PlaySfx(SfxId.Jump)`. DontDestroyOnLoad.
+- [ ] **3.3 Source SFX** — Kenney.nl platformer + UI packs (CC0). Place in `Assets/Audio/SFX/`. Catalog in an `AudioCatalog` ScriptableObject mapping `SfxId` enum → AudioClip.
+- [ ] **3.4 Wire SFX to events** — Jump, Land, Boost, Spring, Death, LevelComplete, ItemPlace, ItemPickup, UIClick, UIHover.
+- [ ] **3.5 Music** — one menu loop + one gameplay loop. Crossfade on scene transition.
 
 ### Phase 4: Polish
 
-- [ ] **Pixel Perfect Camera** — install package, configure with reference resolution + PPU 16.
-- [ ] **TextMeshPro** — replace all `UnityEngine.UI.Text` with TMP. Pick pixel font (Press Start 2P from Google Fonts).
-- [ ] **Item placement UX** — show valid-cell overlay when item selected, shake/flash on invalid click, cursor change per item.
-- [ ] **Juice** — screen shake on death, hit-stop on spike contact, particle burst on item place, button press tweens.
-- [ ] **Scene transitions** — CanvasGroup fade in/out between scenes.
-- [ ] **Death / restart flow** — death overlay → Restart / Quit to Menu buttons → reload scene.
-- [ ] **Sprite import audit** — all sprites: PPU 16, Point filter, no compression. Already partially done (`Sidekickers → Fix Sprite Imports`).
+- [ ] **4.1 Pixel Perfect Camera** — install `com.unity.2d.pixel-perfect` package, configure reference resolution + PPU 16. Verify no sub-pixel jitter.
+- [ ] **4.2 Item placement UX** — green/red tint overlay on valid/invalid cells when an item is selected. Shake/flash on invalid click. Cursor changes per item type.
+- [ ] **4.3 Juice** — screen shake on death + spring, hit-stop on spike contact, particle burst on item place, button press tweens (DOTween or hand-rolled).
+- [ ] **4.4 Scene transitions** — CanvasGroup fade in/out between scenes. Owned by GameManager.
+- [ ] **4.5 Sprite import audit** — every sprite: PPU 16, Point filter, no compression. Extend `FixSpriteImports` to cover all asset folders.
+- [ ] **4.6 Art pass** — flag sprite improvements, item sprites polish, particle effects, background/parallax.
+- [ ] **4.7 Build + first playable** — WebGL or standalone build, test full menu→play→complete flow end-to-end.
 
 ---
 
