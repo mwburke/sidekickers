@@ -5,6 +5,7 @@ Living document. Update at the end of every session. Source of truth for cross-s
 **Last updated:** 2026-05-17
 **Current focus:** Phase 1 — starting with 1.1 LevelData + 1.2 TextMeshPro + 1.3 GameManager bundle (foundation before anything else)
 **Next chunk:** 1.1 → 1.2 → 1.3 (small, self-contained, unblocks the rest of Phase 1)
+**Working branch:** `dev` (autonomous work). `main` is Mike's reviewed baseline — never commit there directly. Larger sub-tasks may branch off `dev` as `feat/<name>` and merge back with `--no-ff`.
 
 ---
 

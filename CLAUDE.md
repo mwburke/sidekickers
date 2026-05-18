@@ -30,24 +30,39 @@
 
 ## Git workflow
 
-- Commit at meaningful checkpoints (per feature, not per file).
-- Commit messages: imperative mood, first line < 70 chars, optional body explaining why.
-- Always co-author with Claude when Claude wrote it.
-- Don't push without being told.
+**Branch policy:** All autonomous work happens on the **`dev`** branch (or feature branches off `dev`). **`main` is reserved for Mike-reviewed code.** Never commit directly to `main`. Never merge `dev` → `main` yourself.
+
+When starting a session:
+1. `git fetch` (if remote exists)
+2. `git checkout dev` — create from `main` if it doesn't exist: `git checkout -b dev main`
+3. For larger features, branch off `dev`: `git checkout -b feat/<name> dev`. Merge back to `dev` with `--no-ff` when done so the feature history is visible.
+4. Commit at meaningful checkpoints (per sub-task in PLAN.md, not per file)
+
+Commit messages:
+- Imperative mood, first line < 70 chars
+- Optional body explaining the *why*
+- Always co-author with Claude when Claude wrote it
+- Reference the PLAN.md sub-task number when relevant (e.g. "1.3: Add GameManager singleton")
+
+Pushing:
+- Push `dev` and feature branches freely so Mike can review remotely
+- Never push to `main`
+- Never force-push anything (use `--force-with-lease` only if Mike explicitly asks)
 
 ## Autonomous workflow
 
 You have **standing permission** to:
-- Create commits at meaningful checkpoints (per sub-task in PLAN.md, not per file)
-- Create and switch branches for in-progress work (e.g. `feat/game-manager`, `feat/save-system`)
-- Push to feature branches (NOT main)
+- Create commits at meaningful checkpoints on `dev` or feature branches
+- Create, switch, push, and merge feature branches into `dev` (use `--no-ff`)
+- Push `dev` and feature branches to origin
 - Make architectural decisions and document them in `PLAN.md → Decisions`
 
 You do NOT have permission to:
+- Commit or push to `main` / `master`
+- Merge `dev` → `main` (that's Mike's review gate)
 - Force-push anything
-- Rewrite history (rebase shared commits, amend pushed commits, `reset --hard` on shared branches)
-- Push to `main` / `master`
-- Open PRs unless asked
+- Rewrite history of pushed commits (rebase, amend, `reset --hard` after push)
+- Open PRs unless asked (Mike opens the dev → main PR himself)
 - Modify `.git/config`, git identity, or git hooks
 - Touch anything outside the two allowed directories (see Permissions)
 
