@@ -10,7 +10,7 @@ public class SpikeZone : MonoBehaviour
     {
         if (other.TryGetComponent<PlayerHealth>(out var health))
         {
-            health.TakeDamage();
+            health.TakeDamage(ignoreShield: true);
         }
     }
 }

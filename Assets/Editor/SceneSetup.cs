@@ -14,6 +14,17 @@ using UnityEditor.Animations;
 /// </summary>
 public static class SceneSetup
 {
+    [MenuItem("Sidekickers/Configure Build Scenes")]
+    public static void ConfigureBuildScenes()
+    {
+        EditorBuildSettings.scenes = new[]
+        {
+            new EditorBuildSettingsScene("Assets/Scenes/MainMenu.unity",   true),
+            new EditorBuildSettingsScene("Assets/Scenes/SampleScene.unity", true),
+        };
+        Debug.Log("[SceneSetup] Build scenes set: index 0 = MainMenu, index 1 = SampleScene");
+    }
+
     [MenuItem("Sidekickers/Setup Scene")]
     public static void Run()
     {
@@ -26,6 +37,7 @@ public static class SceneSetup
         Try("WireRefs",       WireSceneReferences);
         Try("GroundLayer",    SetupGroundLayer);
         Try("InventorySlots", SetupInventorySlots);
+        Try("GameCanvas",     SetupGameCanvas);
 
         UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(
             UnityEngine.SceneManagement.SceneManager.GetActiveScene());
@@ -145,11 +157,9 @@ public static class SceneSetup
     private static void SetupGameManager()
     {
         var go = GetOrCreate("GameManager");
-
-        if (!go.TryGetComponent<LevelController>(out _))
-            go.AddComponent<LevelController>();
-
-        Debug.Log("[SceneSetup] LevelController on GameManager.");
+        if (!go.TryGetComponent<LevelController>(out _)) go.AddComponent<LevelController>();
+        if (!go.TryGetComponent<GameManager>(out _))     go.AddComponent<GameManager>();
+        Debug.Log("[SceneSetup] LevelController + GameManager on GameManager.");
     }
 
     // ── Stage markers ─────────────────────────────────────────────────────────
@@ -457,11 +467,6 @@ public static class SceneSetup
         if (gridGO != null)
             groundTilemap = gridGO.GetComponentInChildren<Tilemap>();
 
-        // TimerLabel (inside InventoryCanvas)
-        TMP_Text timerLabel = null;
-        var timerGO = GameObject.Find("TimerLabel");
-        if (timerGO != null) timerGO.TryGetComponent(out timerLabel);
-
         // ── Wire LevelController ──────────────────────────────────────────────
         if (levelCtrlGO != null && levelCtrlGO.TryGetComponent<LevelController>(out var lc))
         {
@@ -476,7 +481,6 @@ public static class SceneSetup
             SetRef(so, "placedItemsContainer", containerGO?.transform);
             SetRef(so, "placementManager",     placeMgrGO?.GetComponent<PlacementManager>());
             SetRef(so, "followCamera",         camGO?.GetComponent<FollowCamera>());
-            SetRef(so, "timerLabel",           timerLabel);
 
             so.ApplyModifiedProperties();
             EditorUtility.SetDirty(lc);
@@ -484,10 +488,23 @@ public static class SceneSetup
         }
         else Debug.LogWarning("[SceneSetup] GameManager/LevelController not found.");
 
+        // Wire GameManager.currentLevel
+        if (levelCtrlGO != null && levelCtrlGO.TryGetComponent<GameManager>(out var gm))
+        {
+            var so = new SerializedObject(gm);
+            SetRef(so, "currentLevel",
+                AssetDatabase.LoadAssetAtPath<LevelData>("Assets/Gameplay/Levels/Level_Test.asset"));
+            so.ApplyModifiedProperties();
+            EditorUtility.SetDirty(gm);
+            Debug.Log("[SceneSetup] Wired GameManager.currentLevel.");
+        }
+
         // ── Wire PlacementManager ─────────────────────────────────────────────
         TMP_Text placementCountLabel = null;
         var countLabelGO = GameObject.Find("PlacementCountLabel");
         if (countLabelGO != null) countLabelGO.TryGetComponent(out placementCountLabel);
+
+        var inventoryUIComp = GameObject.Find("InventoryUI")?.GetComponent<InventoryUI>();
 
         if (placeMgrGO != null && placeMgrGO.TryGetComponent<PlacementManager>(out var pm))
         {
@@ -495,6 +512,7 @@ public static class SceneSetup
             SetRef(so, "groundTilemap",        groundTilemap);
             SetRef(so, "placedItemsContainer", containerGO?.transform);
             SetRef(so, "globalCountLabel",     placementCountLabel);
+            SetRef(so, "inventoryUI",          inventoryUIComp);
             so.ApplyModifiedProperties();
             EditorUtility.SetDirty(pm);
             Debug.Log("[SceneSetup] Wired PlacementManager.");
@@ -726,6 +744,232 @@ public static class SceneSetup
             sr = markerGO.AddComponent<SpriteRenderer>();
         sr.sprite       = sprite;
         sr.sortingOrder = 5;
+    }
+
+    // ── Main Menu scene builder ───────────────────────────────────────────────
+    [MenuItem("Sidekickers/Create Main Menu Scene")]
+    public static void CreateMainMenuScene()
+    {
+        // Create and save a new scene
+        var scene = UnityEditor.SceneManagement.EditorSceneManager.NewScene(
+            UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,
+            UnityEditor.SceneManagement.NewSceneMode.Single);
+
+        // Camera
+        var camGO = new GameObject("Main Camera");
+        var cam   = camGO.AddComponent<Camera>();
+        cam.clearFlags      = CameraClearFlags.SolidColor;
+        cam.backgroundColor = new Color(0.1f, 0.1f, 0.15f, 1f);
+        cam.orthographic    = true;
+        camGO.tag           = "MainCamera";
+
+        // Canvas
+        var canvasGO = new GameObject("Canvas");
+        var canvas   = canvasGO.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvasGO.AddComponent<CanvasScaler>();
+        canvasGO.AddComponent<GraphicRaycaster>();
+
+        // Title label
+        var titleGO  = new GameObject("TitleLabel", typeof(RectTransform));
+        titleGO.transform.SetParent(canvasGO.transform, false);
+        var titleRT  = titleGO.GetComponent<RectTransform>();
+        titleRT.anchorMin = titleRT.anchorMax = new Vector2(0.5f, 0.5f);
+        titleRT.pivot     = new Vector2(0.5f, 0.5f);
+        titleRT.anchoredPosition = new Vector2(0f, 80f);
+        titleRT.sizeDelta        = new Vector2(400f, 60f);
+        var titleTxt = titleGO.AddComponent<TextMeshProUGUI>();
+        titleTxt.text      = "SIDEKICKERS";
+        titleTxt.fontSize  = 42;
+        titleTxt.alignment = TextAlignmentOptions.Center;
+        titleTxt.color     = Color.white;
+
+        // Play button
+        var playBtn = MakeButton(canvasGO, "PlayButton", "PLAY",
+            new Vector2(0f, -10f), new Vector2(200f, 55f));
+
+        // Quit button
+        var quitBtn = MakeButton(canvasGO, "QuitButton", "QUIT",
+            new Vector2(0f, -80f), new Vector2(200f, 55f));
+
+        // EventSystem
+        var esGO = new GameObject("EventSystem");
+        esGO.AddComponent<UnityEngine.EventSystems.EventSystem>();
+        esGO.AddComponent<UnityEngine.EventSystems.StandaloneInputModule>();
+
+        // MainMenuUI component
+        var uiComp = canvasGO.AddComponent<MainMenuUI>();
+        {
+            var so = new SerializedObject(uiComp);
+            SetRef(so, "playButton", playBtn);
+            SetRef(so, "quitButton", quitBtn);
+            so.ApplyModifiedProperties();
+        }
+
+        // Save
+        const string path = "Assets/Scenes/MainMenu.unity";
+        System.IO.Directory.CreateDirectory("Assets/Scenes");
+        UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene, path);
+        AssetDatabase.Refresh();
+        Debug.Log($"[SceneSetup] Created Main Menu scene at {path}");
+    }
+
+    // ── Game Canvas (UI) ──────────────────────────────────────────────────────
+    private static void SetupGameCanvas()
+    {
+        // Destroy and recreate for idempotency
+        var existing = GameObject.Find("GameCanvas");
+        if (existing != null) Object.DestroyImmediate(existing);
+
+        var canvasGO = new GameObject("GameCanvas");
+        var canvas   = canvasGO.AddComponent<Canvas>();
+        canvas.renderMode  = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 10;
+        canvasGO.AddComponent<CanvasScaler>();
+        canvasGO.AddComponent<GraphicRaycaster>();
+
+        // ── DeathFlash panel ──────────────────────────────────────────────────────
+        var flashGO   = new GameObject("DeathFlashPanel", typeof(RectTransform));
+        flashGO.transform.SetParent(canvasGO.transform, false);
+        StretchFull(flashGO);
+        var flashImg  = flashGO.AddComponent<Image>();
+        flashImg.color = new Color(1f, 0f, 0f, 1f);
+        var flashCG   = flashGO.AddComponent<CanvasGroup>();
+        flashCG.alpha = 0f; flashCG.blocksRaycasts = false;
+        var flash     = flashGO.AddComponent<DeathFlash>();
+        {
+            var so = new SerializedObject(flash);
+            SetRef(so, "canvasGroup", flashCG);
+            so.ApplyModifiedProperties();
+        }
+
+        // ── Pause overlay ─────────────────────────────────────────────────────────
+        var pauseGO  = new GameObject("PauseMenuPanel", typeof(RectTransform));
+        pauseGO.transform.SetParent(canvasGO.transform, false);
+        StretchFull(pauseGO);
+        var pauseImg = pauseGO.AddComponent<Image>();
+        pauseImg.color = new Color(0f, 0f, 0f, 0.7f);
+        var pauseCG  = pauseGO.AddComponent<CanvasGroup>();
+        pauseCG.alpha = 0f; pauseCG.blocksRaycasts = false;
+
+        // Title
+        var pauseTitle = MakeTMPLabel(pauseGO, "PauseTitle", "PAUSED", 36,
+            new Vector2(0f, 80f), new Vector2(300f, 50f));
+
+        // Resume button
+        var resumeBtn = MakeButton(pauseGO, "ResumeButton", "RESUME",
+            new Vector2(0f, 20f), new Vector2(200f, 50f));
+
+        // Restart button
+        var restartBtn1 = MakeButton(pauseGO, "RestartButton", "RESTART",
+            new Vector2(0f, -50f), new Vector2(200f, 50f));
+
+        // Main Menu button
+        var mainMenuBtn = MakeButton(pauseGO, "MainMenuButton", "MAIN MENU",
+            new Vector2(0f, -120f), new Vector2(200f, 50f));
+
+        var pauseUI = pauseGO.AddComponent<PauseMenuUI>();
+        {
+            var so = new SerializedObject(pauseUI);
+            SetRef(so, "canvasGroup",    pauseCG);
+            SetRef(so, "resumeButton",   resumeBtn);
+            SetRef(so, "restartButton",  restartBtn1);
+            SetRef(so, "mainMenuButton", mainMenuBtn);
+            so.ApplyModifiedProperties();
+        }
+
+        // ── Complete overlay ──────────────────────────────────────────────────────
+        var completeGO  = new GameObject("CompletePanel", typeof(RectTransform));
+        completeGO.transform.SetParent(canvasGO.transform, false);
+        StretchFull(completeGO);
+        var completeBG  = completeGO.AddComponent<Image>();
+        completeBG.color = new Color(0f, 0f, 0f, 0.75f);
+        var completeCG  = completeGO.AddComponent<CanvasGroup>();
+        completeCG.alpha = 0f; completeCG.blocksRaycasts = false;
+
+        var timeLbl   = MakeTMPLabel(completeGO, "TimeLabel",  "0:00.000", 32, new Vector2(0f,  60f), new Vector2(300f, 50f));
+        var starsLbl  = MakeTMPLabel(completeGO, "StarsLabel", "★★★",     48, new Vector2(0f,   0f), new Vector2(300f, 60f));
+        var restartBtn2 = MakeButton(completeGO, "RestartButton", "RESTART", new Vector2(-70f, -80f), new Vector2(120f, 44f));
+        var nextBtn     = MakeButton(completeGO, "NextButton",    "NEXT",    new Vector2( 70f, -80f), new Vector2(120f, 44f));
+
+        var completeUI = completeGO.AddComponent<LevelCompleteUI>();
+        {
+            var so = new SerializedObject(completeUI);
+            SetRef(so, "canvasGroup",   completeCG);
+            SetRef(so, "timeLabel",     timeLbl);
+            SetRef(so, "starsLabel",    starsLbl);
+            SetRef(so, "restartButton", restartBtn2);
+            SetRef(so, "nextButton",    nextBtn);
+            so.ApplyModifiedProperties();
+        }
+
+        // ── Add LevelTimerUI to existing TimerLabel in InventoryCanvas ────────────
+        var timerGO = GameObject.Find("TimerLabel");
+        if (timerGO != null)
+        {
+            if (!timerGO.TryGetComponent<LevelTimerUI>(out var timerUI))
+                timerUI = timerGO.AddComponent<LevelTimerUI>();
+            var so = new SerializedObject(timerUI);
+            if (timerGO.TryGetComponent<TMP_Text>(out var tmp))
+                SetRef(so, "label", tmp);
+            so.ApplyModifiedProperties();
+        }
+
+        Debug.Log("[SceneSetup] GameCanvas created.");
+    }
+
+    private static void StretchFull(GameObject go)
+    {
+        var rt = go.GetComponent<RectTransform>();
+        rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
+        rt.offsetMin = rt.offsetMax = Vector2.zero;
+    }
+
+    private static TMP_Text MakeTMPLabel(GameObject parent, string name, string text,
+        float fontSize, Vector2 anchoredPos, Vector2 sizeDelta)
+    {
+        var go   = GetOrCreateChild(parent, name);
+        var rt   = go.GetComponent<RectTransform>();
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.pivot     = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = anchoredPos;
+        rt.sizeDelta        = sizeDelta;
+        if (!go.TryGetComponent<TextMeshProUGUI>(out var lbl))
+            lbl = go.AddComponent<TextMeshProUGUI>();
+        lbl.text      = text;
+        lbl.fontSize  = fontSize;
+        lbl.alignment = TextAlignmentOptions.Midline;
+        lbl.color     = Color.white;
+        return lbl;
+    }
+
+    private static Button MakeButton(GameObject parent, string name, string label,
+        Vector2 anchoredPos, Vector2 sizeDelta)
+    {
+        var go  = GetOrCreateChild(parent, name);
+        var rt  = go.GetComponent<RectTransform>();
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.pivot     = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = anchoredPos;
+        rt.sizeDelta        = sizeDelta;
+        if (!go.TryGetComponent<Image>(out var img))
+            img = go.AddComponent<Image>();
+        img.color = new Color(0.2f, 0.2f, 0.2f, 0.9f);
+        if (!go.TryGetComponent<Button>(out var btn))
+            btn = go.AddComponent<Button>();
+
+        // Label child
+        var lblGO = GetOrCreateChild(go, "Label");
+        var lrt   = lblGO.GetComponent<RectTransform>();
+        lrt.anchorMin = Vector2.zero; lrt.anchorMax = Vector2.one;
+        lrt.offsetMin = lrt.offsetMax = Vector2.zero;
+        if (!lblGO.TryGetComponent<TextMeshProUGUI>(out var txt))
+            txt = lblGO.AddComponent<TextMeshProUGUI>();
+        txt.text      = label;
+        txt.fontSize  = 20;
+        txt.alignment = TextAlignmentOptions.Midline;
+        txt.color     = Color.white;
+        return btn;
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

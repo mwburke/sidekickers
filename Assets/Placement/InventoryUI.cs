@@ -31,4 +31,12 @@ public class InventoryUI : MonoBehaviour
 
     /// <summary>Show/hide the inventory panel.</summary>
     public void SetVisible(bool visible) => gameObject.SetActive(visible);
+
+    /// <summary>Returns the first slot whose ItemData matches, or null.</summary>
+    public InventorySlot FindSlotForItem(ItemData item)
+    {
+        foreach (var slot in _slots)
+            if (slot.CurrentItem == item) return slot;
+        return null;
+    }
 }

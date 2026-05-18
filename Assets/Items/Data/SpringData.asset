@@ -16,3 +16,4 @@ MonoBehaviour:
   icon: {fileID: 2836554479157175418, guid: bbbd9d486bce64d00917d8694403e864, type: 3}
   prefab: {fileID: 4557485359144037147, guid: 86294f8e535724d65b141a438a91df69, type: 3}
   allowedRotations: 00000000010000000200000003000000
+  autoRotateToGround: 1

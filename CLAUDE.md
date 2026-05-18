@@ -2,14 +2,28 @@
 
 ## Read these first, every session
 
-1. **`PLAN.md`** — the single source of truth for what's done, in progress, and next. Read it before touching code. Update it before ending the session.
+1. **`PLAN.md`** — the ONLY source of truth for what's done, in progress, and next. Read it before touching code. It is the plan. Do not maintain a separate mental model.
 2. This file (`CLAUDE.md`) — project conventions below.
+
+## The loop rule
+
+**PLAN.md drives execution.** The loop prompt is just an entry point — the real instructions live in PLAN.md.
+
+Each iteration:
+1. Read PLAN.md.
+2. Find the **first unchecked step** (first `- [ ]` item in the current phase).
+3. Execute that step and nothing else.
+4. **Check it off in PLAN.md (`- [ ]` → `- [x]`) before starting the next step.** This is what keeps the document and reality in sync. Do not batch-check; check immediately after the step is done.
+5. Return to step 1.
+
+This means if the loop is interrupted mid-session, the document reflects exactly which steps completed and which didn't.
 
 ## Maintaining PLAN.md
 
-- At session start: skim "Current State" and "Next Up" so you know where things stand.
-- During the session: if you make a non-obvious architectural choice, add it to "Decisions". If you hit ambiguity that needs Mike's input, add to "Open Questions".
-- At session end: move completed items from `Plan` → `Done`, update "Current State" if it changed materially, append a one-paragraph note to "Session log" with date.
+- **Checkbox discipline:** check off a step the moment it is done, before moving on. Never leave a completed step unchecked.
+- **Architecture decisions:** add to `Decisions` section immediately when made. Don't defer to end of session.
+- **Session log:** append a short note at the end of each session (date + what changed).
+- **Open Questions:** only for decisions that are genuinely reversible-but-costly to change later. Everything else: decide and document, don't ask.
 
 ## Project conventions
 

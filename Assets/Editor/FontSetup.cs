@@ -33,7 +33,7 @@ public static class FontSetup
         // Create a dynamic font asset (atlas generated at runtime).
         // For pixel art, atlas is baked at 8pt grid; characters are sharp at
         // integer multiples. Press Start 2P renders best at multiples of 8.
-        var fontAsset = TMP_FontAsset.CreateFontAssetInstance(font);
+        var fontAsset = ScriptableObject.CreateInstance<TMP_FontAsset>();
         fontAsset.name = "PressStart2P";
 
         AssetDatabase.CreateAsset(fontAsset, AssetPath);

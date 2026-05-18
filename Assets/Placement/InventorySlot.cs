@@ -47,11 +47,18 @@ public class InventorySlot : MonoBehaviour
         Refresh();
     }
 
+    /// <summary>Called by PlacementManager when a placed item is deleted and returned.</summary>
+    public void ReturnOne()
+    {
+        _remaining = Mathf.Min(startingCount, _remaining + 1);
+        Refresh();
+    }
+
     public bool CanPlace() => _remaining > 0 && itemData != null;
 
     private void Refresh()
     {
-        if (itemIcon   != null) itemIcon.sprite  = itemData?.icon;
+        if (itemIcon   != null) { itemIcon.sprite = itemData?.icon; itemIcon.preserveAspect = true; }
         if (countLabel != null) countLabel.text   = _remaining.ToString();
         if (button     != null) button.interactable = CanPlace();
     }

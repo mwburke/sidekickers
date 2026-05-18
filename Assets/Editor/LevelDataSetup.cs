@@ -64,4 +64,11 @@ public static class LevelDataSetup
         AssetDatabase.CreateAsset(asset, path);
         Debug.Log($"[LevelDataSetup] Created {path}");
     }
+
+    [UnityEditor.MenuItem("Sidekickers/Reset Save")]
+    public static void ResetSave()
+    {
+        SaveManager.ResetSave();
+        UnityEditor.EditorUtility.DisplayDialog("Save Reset", "save.json deleted.", "OK");
+    }
 }
