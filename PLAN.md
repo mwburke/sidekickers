@@ -113,7 +113,7 @@ Ordering reflects actual build dependencies — each step assumes the previous s
 
 The goal of this phase is a complete single-level loop: start → play → die-or-finish → restart, with timing and persistence. After Phase 1, the game is "real" — just missing menus, audio, and polish.
 
-- [ ] **1.1 LevelData ScriptableObject** — minimal: `string id`, `string displayName`, `string sceneName`, `float threeStarTime`, `float twoStarTime`, `float oneStarTime`, `string[] unlockRequirements`. Create asset for the existing test level. Used by everything downstream.
+- [x] **1.1 LevelData ScriptableObject** — minimal: `string id`, `string displayName`, `string sceneName`, `float threeStarTime`, `float twoStarTime`, `float oneStarTime`, `string[] unlockRequirements`. Create asset for the existing test level. Used by everything downstream.
 - [ ] **1.2 TextMeshPro install + setup** — import TMP Essentials. Place a `Press Start 2P` font in `Assets/Fonts/`. Migrate existing `UnityEngine.UI.Text` (placement counter) to TMP. Do this now to avoid migration cost later.
 - [ ] **1.3 GameManager singleton + state machine** — states: `Intro / Playing / Paused / Dead / Complete`. DontDestroyOnLoad. Owns current `LevelData`. Fires events: `LevelStarted`, `LevelPaused`, `LevelResumed`, `LevelEnded(result)`. Subscribes to `PlayerDied` + `LevelCompleted` from event bus.
 - [ ] **1.4 Death + restart flow** — death overlay UI (full-screen dim + "You died" + Restart / Menu buttons). Reload current scene on restart. Wire to `GameManager.Dead` state.
@@ -179,6 +179,9 @@ Record architectural choices here so we don't re-litigate them.
 - **Placed solid items go on Ground layer** so the player's `OverlapCircle` ground check picks them up as standable surfaces.
 - **Spike auto-rotation** is computed at level-setup time from adjacent ground tiles (not at runtime). Priority: below > above > left > right.
 - **Event-driven communication:** `GameEventBus` static class with C# events. Used for player ↔ item ↔ UI communication, avoids tight coupling.
+- **Star tiers apply to Hero phase only** (the run). The Sidekicker planning phase is not graded — only the final hero-run time matters for stars. This keeps the loop "plan freely, then execute fast".
+- **LevelData assets created via editor script** (`Sidekickers → Setup Level Data Assets`), not by hand-rolling YAML. The script is idempotent (`EnsureLevel` skips existing assets) so re-running is safe. New levels: add an `EnsureLevel(...)` call to `LevelDataSetup.cs` and re-run.
+- **Placeholder star times for Level_Test:** 20s / 35s / 90s for 3/2/1 stars. These are guesses pre-playtesting and will get tuned later.
 
 ---
 
