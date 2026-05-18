@@ -1,5 +1,5 @@
 using UnityEngine;
-using UnityEngine.UI;
+using TMPro;
 
 /// <summary>
 /// Manages the two-phase level loop:
@@ -27,7 +27,7 @@ public class LevelController : MonoBehaviour
     [SerializeField] private FollowCamera followCamera;
 
     [Header("UI")]
-    [SerializeField] private Text timerLabel; // replace with TMP_Text if using TextMeshPro
+    [SerializeField] private TMP_Text timerLabel;
 
     // ── Runtime ───────────────────────────────────────────────────────────────
     private GameObject      _activePlayer;

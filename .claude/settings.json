@@ -4,7 +4,21 @@
       "Read",
       "Edit",
       "Write",
-      "Bash",
+      "Bash(curl *)",
+      "Bash(mkdir *)",
+      "Bash(cp *)",
+      "Bash(mv *)",
+      "Bash(unzip *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git checkout *)",
+      "Bash(git merge *)",
+      "Bash(git push *)",
+      "Bash(git fetch *)",
+      "Bash(git init *)",
+      "Bash(git remote *)",
+      "Bash(git branch *)",
+      "Bash(git stash *)",
       "Monitor",
       "WebFetch",
       "WebSearch",
@@ -45,7 +59,7 @@
       "Bash(git push origin master*)",
       "Bash(git push --force *)",
       "Bash(git push -f *)",
-      "Bash(git reset --hard origin*)"
+      "Bash(git reset --hard *)"
     ]
   }
 }

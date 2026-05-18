@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Tilemaps;
+using TMPro;
 using UnityEngine.EventSystems;
 using UnityEditor;
 using UnityEditor.Animations;
@@ -245,14 +246,13 @@ public static class SceneSetup
         countRect.pivot     = new Vector2(0f, 1f);
         countRect.anchoredPosition = new Vector2(10f, -10f);
         countRect.sizeDelta = new Vector2(250f, 36f);
-        if (!countGO.TryGetComponent<Text>(out _))
+        if (!countGO.TryGetComponent<TextMeshProUGUI>(out _))
         {
-            var ct    = countGO.AddComponent<Text>();
-            ct.text   = "10 / 10 placements left";
-            ct.font   = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            var ct       = countGO.AddComponent<TextMeshProUGUI>();
+            ct.text      = "10 / 10 placements left";
             ct.fontSize  = 18;
-            ct.alignment = TextAnchor.MiddleLeft;
-            ct.color  = Color.white;
+            ct.alignment = TextAlignmentOptions.MidlineLeft;
+            ct.color     = Color.white;
         }
 
         // Timer label
@@ -263,14 +263,13 @@ public static class SceneSetup
         timerRect.pivot     = new Vector2(0.5f, 1f);
         timerRect.anchoredPosition = new Vector2(0f, -10f);
         timerRect.sizeDelta = new Vector2(200f, 40f);
-        if (!timerGO.TryGetComponent<Text>(out _))
+        if (!timerGO.TryGetComponent<TextMeshProUGUI>(out _))
         {
-            var t    = timerGO.AddComponent<Text>();
-            t.text   = "0.000";
-            t.font   = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            t.fontSize = 24;
-            t.alignment = TextAnchor.MiddleCenter;
-            t.color  = Color.white;
+            var t        = timerGO.AddComponent<TextMeshProUGUI>();
+            t.text       = "0:00.000";
+            t.fontSize   = 24;
+            t.alignment  = TextAlignmentOptions.Midline;
+            t.color      = Color.white;
         }
     }
 
@@ -459,7 +458,7 @@ public static class SceneSetup
             groundTilemap = gridGO.GetComponentInChildren<Tilemap>();
 
         // TimerLabel (inside InventoryCanvas)
-        Text timerLabel = null;
+        TMP_Text timerLabel = null;
         var timerGO = GameObject.Find("TimerLabel");
         if (timerGO != null) timerGO.TryGetComponent(out timerLabel);
 
@@ -486,7 +485,7 @@ public static class SceneSetup
         else Debug.LogWarning("[SceneSetup] GameManager/LevelController not found.");
 
         // ── Wire PlacementManager ─────────────────────────────────────────────
-        Text placementCountLabel = null;
+        TMP_Text placementCountLabel = null;
         var countLabelGO = GameObject.Find("PlacementCountLabel");
         if (countLabelGO != null) countLabelGO.TryGetComponent(out placementCountLabel);
 
@@ -643,11 +642,10 @@ public static class SceneSetup
         countRect.anchorMin = new Vector2(0f, 0f);
         countRect.anchorMax = new Vector2(1f, 0.35f);
         countRect.offsetMin = countRect.offsetMax = Vector2.zero;
-        var lbl = countGO.AddComponent<Text>();
+        var lbl      = countGO.AddComponent<TextMeshProUGUI>();
         lbl.text      = count.ToString();
-        lbl.font      = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         lbl.fontSize  = 14;
-        lbl.alignment = TextAnchor.MiddleCenter;
+        lbl.alignment = TextAlignmentOptions.Midline;
         lbl.color     = Color.white;
 
         // Wire InventorySlot component

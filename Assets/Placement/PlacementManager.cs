@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Tilemaps;
-using UnityEngine.UI;
+using TMPro;
 
 /// <summary>
 /// Manages item placement during the Sidekicker phase.
@@ -21,7 +21,7 @@ public class PlacementManager : MonoBehaviour
     [SerializeField] private float maxPlacementDistance = 8f;       // world units from sidekicker
 
     [Header("UI")]
-    [SerializeField] private Text globalCountLabel;   // shows "X / Y items placed"
+    [SerializeField] private TMP_Text globalCountLabel;
 
     // ── Runtime ───────────────────────────────────────────────────────────────
     private ItemData      _currentItem;

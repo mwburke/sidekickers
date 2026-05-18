@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 /// <summary>
 /// UI slot for one item type. Click → triggers placement mode.
@@ -10,7 +11,7 @@ public class InventorySlot : MonoBehaviour
 {
     [Header("UI")]
     [SerializeField] private Image itemIcon;
-    [SerializeField] private Text  countLabel;  // swap for TMP_Text if using TextMeshPro
+    [SerializeField] private TMP_Text countLabel;
     [SerializeField] private Button button;
 
     [Header("Data")]
