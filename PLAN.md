@@ -8,6 +8,70 @@ Living document. Update at the end of every session. Source of truth for cross-s
 
 ---
 
+## Vision
+
+### The pitch
+**Sidekickers** is a cute, wholesome puzzle-platformer built around a two-phase loop: the **Sidekicker** plants tools to shape the level, then the **Hero** runs through it. The fun comes from anticipating the Hero's run during the planning phase — "if I put a boost here and a spring there, can I shave a second off?" — then executing that plan as the Hero.
+
+Tonally: warm, friendly, low-stakes. Think *Pikuniku*'s palette and silliness with *Celeste*'s tight platforming feel. Death is cheap and instant-retry; the failure state should make you smile, not curse.
+
+### Player fantasy
+> "I'm a clever little helper-and-runner duo. I read the level, place my gadgets, then I get to feel like a pro speedrunner thanks to the path I built for myself."
+
+The double role is the hook. Most platformers separate "level design" from "play"; here they're the same player, minutes apart. The Sidekicker phase is the **plan**, the Hero phase is the **execution**, and tightening the loop between them is the meta-game.
+
+### Design pillars
+Use these to settle future design arguments. If a feature doesn't serve a pillar, cut it.
+
+1. **The plan should be visible in the play.** Watching the Hero run, you should be able to see every Sidekicker decision pay off (or fail). No invisible mechanics; every item leaves a readable trace on the run.
+2. **Failure is cheap, success is sweet.** Death → restart in under a second. Beating a level → satisfying overlay with stars + time. The friction is in the puzzle, never in the loop.
+3. **Wholesome and forgiving, not punishing.** No lives, no game-overs, no penalty for retrying. Star tiers exist for mastery, but bronze star is generous — anyone who finishes a level should feel good about it.
+4. **Crisp pixel art, snappy controls, no fluff.** Pixel-perfect rendering, sub-100ms responsiveness, no loading screens longer than a fade. The game should *feel* small and tight, even if it's modest in content.
+
+### Scope guardrails (portfolio project)
+This is a **portfolio / learning project**, not a commercial release. Implications:
+
+- **Done > perfect.** Ship a complete 10-15 level experience rather than a half-built 50-level one.
+- **No feature creep into systems beyond the core loop.** No level editor, no online leaderboards, no procgen, no character unlocks.
+- **Reuse free assets liberally.** Kenney.nl SFX, royalty-free music, Press Start 2P font. No custom commissioned art unless you genuinely want to draw it.
+- **One platform: WebGL on itch.io.** This is the constraint that prevents scope spiral. No Steam, no mobile, no controller rebinding UI, no Steamworks. WebGL means: keep the build small, no heavy shaders, mind the loading time.
+- **"Good enough" art bar.** The existing morning_adventures tileset + Kenney-style sprites are the target. Don't burn weeks on bespoke art.
+
+### What success looks like
+- A WebGL build hosted on itch.io with ~10-15 polished levels
+- Each level has at least a few items to place and a clearly intended "solution path"
+- Star tiers per level (3-tier time challenge)
+- Persistent save with level progression
+- Settings menu, main menu, pause menu, complete polish loop
+- Friendly enough that a casual player can finish; tight enough that a speedrunner can chase three stars
+- Total playtime to 100%: 2-4 hours
+- Something you'd link in a portfolio without caveats
+
+### Non-goals
+Explicitly **not** doing these. If they come up later, push back hard.
+
+- Online multiplayer or co-op
+- Procedurally generated levels
+- Player-made level editor or level sharing
+- Character unlocks, cosmetics, in-game economy
+- Story / cutscenes / dialogue (beyond a few flavor lines)
+- Boss fights or combat
+- Multiple playable Heroes/Sidekickers (one of each, with variation only through items)
+- Difficulty modes — the level designs ARE the difficulty curve
+- Achievements (other than star tiers, which double as built-in achievements)
+- Localization (English-only ship)
+
+### Mechanic vision (room to grow within Phase 2-4)
+Things the core loop could blossom into. Not committed; just options to keep open.
+
+- **More items**: gravity inverter, teleporter pair, momentum-preserving wall jump pad, time-slow zone
+- **Item budget per level**: forces tradeoffs in the Sidekicker phase
+- **Replay ghost**: see your previous run while planning the next, or watch the dev's three-star ghost
+- **Themed worlds**: 3-5 tilesets (forest / cavern / sky / industrial / candy) gating mechanic introductions
+- **Daily challenge level**: one fixed level with item-budget twist, refreshes daily — gentle replay hook
+
+---
+
 ## How to use this file
 
 - **Claude:** Read this at the start of every session before doing anything else. Update the relevant sections at the end of each session (move items between Done / In Progress / Todo, add notes to "Decisions" when you make architectural choices, add to "Open Questions" when you hit ambiguity).
