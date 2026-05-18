@@ -1,5 +1,10 @@
 {
   "permissions": {
+    "defaultMode": "acceptEdits",
+    "additionalDirectories": [
+      "/Users/mwburke/unity_projects/sidekickers",
+      "/Users/mwburke/godot_projects/Sidekickers"
+    ],
     "allow": [
       "Read",
       "Edit",
@@ -38,6 +43,18 @@
       "mcp__mcp-unity__add_package",
       "mcp__mcp-unity__run_tests",
       "mcp__mcp-unity__batch_execute"
+    ],
+    "deny": [
+      "Edit(/Users/mwburke/godot_projects/**)",
+      "Write(/Users/mwburke/godot_projects/**)",
+      "Bash(sudo:*)",
+      "Bash(rm -rf /*)",
+      "Bash(git push * main*)",
+      "Bash(git push * master*)",
+      "Bash(git push --force*)",
+      "Bash(git push -f *)",
+      "Bash(git reset --hard origin*)",
+      "Bash(git config*)"
     ]
   }
 }

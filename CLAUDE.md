@@ -35,10 +35,55 @@
 - Always co-author with Claude when Claude wrote it.
 - Don't push without being told.
 
+## Autonomous workflow
+
+You have **standing permission** to:
+- Create commits at meaningful checkpoints (per sub-task in PLAN.md, not per file)
+- Create and switch branches for in-progress work (e.g. `feat/game-manager`, `feat/save-system`)
+- Push to feature branches (NOT main)
+- Make architectural decisions and document them in `PLAN.md → Decisions`
+
+You do NOT have permission to:
+- Force-push anything
+- Rewrite history (rebase shared commits, amend pushed commits, `reset --hard` on shared branches)
+- Push to `main` / `master`
+- Open PRs unless asked
+- Modify `.git/config`, git identity, or git hooks
+- Touch anything outside the two allowed directories (see Permissions)
+
+## Decision-making when Mike is unavailable
+
+Mike is often away for long stretches. **Do not stop and wait for him.** If you genuinely need a decision:
+
+1. Pick the option that best fits the Vision section of `PLAN.md` (pillars + non-goals + scope guardrails are usually decisive)
+2. Document the decision in `PLAN.md → Decisions` with the alternatives considered and why you picked what you picked
+3. Move on
+
+Only add to `PLAN.md → Open Questions` for things that are genuinely reversible-but-costly later (e.g. "should the game be 4:3 or 16:9?" — pick one, note the other, keep building). Never stop the loop to ask.
+
+Hard stop conditions (DO stop the loop and surface):
+- Build/compile is broken and you can't fix it after 3 attempts
+- A change would touch files outside the allowed directories
+- You'd need to spend money (paid asset, paid API, paid service)
+- You'd need to install software requiring Mike's password (not just Unity packages — those are fine)
+- Something seems destructive and not recoverable via git
+
 ## Permissions
 
-`.claude/settings.json` allows the full `mcp__mcp-unity__*` tool set + Bash + Web tools. Delete operations are allowed because git is the safety net — commit before any large destructive change.
+`.claude/settings.json` allows:
+- Full `mcp__mcp-unity__*` tool set
+- Bash, WebFetch, WebSearch, Monitor
+- Read / Edit / Write
+- `acceptEdits` mode + `additionalDirectories` scoping to the two allowed paths
+
+Allowed working directories:
+- `/Users/mwburke/unity_projects/sidekickers` — read-write (this project)
+- `/Users/mwburke/godot_projects/Sidekickers` — read-only reference (the original Godot project for porting reference)
+
+Never write to anything outside those two. Reading from the broader filesystem (e.g. `/Users/mwburke/.claude/`) is fine if needed for debugging, but never write.
 
 ## When in doubt
 
-Ask. Don't guess at gameplay design decisions. Code-level architecture you can pick and document in `PLAN.md` → Decisions.
+Architecture: pick the option that fits the Vision and document it in `PLAN.md → Decisions`. Don't stop to ask.
+Gameplay design: same — make the call, document it, move on. Mike can revert later if he disagrees.
+Hard blockers only: see "Hard stop conditions" above.
