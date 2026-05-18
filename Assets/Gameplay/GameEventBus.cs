@@ -15,6 +15,12 @@ public static class GameEventBus
     public static event Action PlayerDied;
     public static event Action PlayerFinished;
 
+    // Level lifecycle
+    public static event Action               HeroPhaseStarted;
+    public static event Action               LevelPaused;
+    public static event Action               LevelResumed;
+    public static event Action<float, int>   LevelCompleted;   // heroTime, stars
+
     public static void EmitBoost(Vector2 direction, float velocity)
     {
         Debug.Log($"[GameEventBus] Boost: dir={direction} vel={velocity}");
@@ -39,6 +45,11 @@ public static class GameEventBus
         PlayerFinished?.Invoke();
     }
 
+    public static void EmitHeroPhaseStarted() { Debug.Log("[GameEventBus] HeroPhaseStarted"); HeroPhaseStarted?.Invoke(); }
+    public static void EmitLevelPaused()      { Debug.Log("[GameEventBus] LevelPaused");      LevelPaused?.Invoke(); }
+    public static void EmitLevelResumed()     { Debug.Log("[GameEventBus] LevelResumed");     LevelResumed?.Invoke(); }
+    public static void EmitLevelCompleted(float t, int s) { Debug.Log($"[GameEventBus] LevelCompleted t={t:0.000} stars={s}"); LevelCompleted?.Invoke(t, s); }
+
     /// <summary>
     /// Call on scene unload / level restart to avoid stale listeners.
     /// </summary>
@@ -48,5 +59,9 @@ public static class GameEventBus
         PlayerSpringed = null;
         PlayerDied = null;
         PlayerFinished = null;
+        HeroPhaseStarted = null;
+        LevelPaused      = null;
+        LevelResumed     = null;
+        LevelCompleted   = null;
     }
 }

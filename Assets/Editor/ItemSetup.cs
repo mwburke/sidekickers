@@ -68,7 +68,8 @@ public static class ItemSetup
     {
         var sprite = LoadSprite("Assets/Items/Visuals/spring.png");
         var data   = UpsertItemData($"{DataFolder}/SpringData.asset", "Spring", sprite,
-                                    allowedRotations: new[] { 0, 1, 2, 3 });
+                                    allowedRotations: new[] { 0, 1, 2, 3 },
+                                    autoRotateToGround: true);
 
         var prefabPath = $"{PrefabFolder}/Spring.prefab";
         if (System.IO.File.Exists(FullPath(prefabPath))) AssetDatabase.DeleteAsset(prefabPath);
@@ -107,6 +108,8 @@ public static class ItemSetup
         col.size     = Vector2.one;
         // NOT a trigger — solid platform both players can stand on
 
+        go.AddComponent<Block>(); // IPlaceableItem — needed for right-click refund
+
         data.prefab = SavePrefab(go, prefabPath);
         EditorUtility.SetDirty(data);
         Debug.Log($"[ItemSetup] Built {prefabPath}");
@@ -130,7 +133,8 @@ public static class ItemSetup
     }
 
     private static ItemData UpsertItemData(string path, string displayName, Sprite icon,
-                                            int[] allowedRotations)
+                                            int[] allowedRotations,
+                                            bool autoRotateToGround = false)
     {
         var data = AssetDatabase.LoadAssetAtPath<ItemData>(path);
         if (data == null)
@@ -138,9 +142,10 @@ public static class ItemSetup
             data = ScriptableObject.CreateInstance<ItemData>();
             AssetDatabase.CreateAsset(data, path);
         }
-        data.displayName      = displayName;
-        data.icon             = icon;
-        data.allowedRotations = allowedRotations;
+        data.displayName        = displayName;
+        data.icon               = icon;
+        data.allowedRotations   = allowedRotations;
+        data.autoRotateToGround = autoRotateToGround;
         EditorUtility.SetDirty(data);
         return data;
     }

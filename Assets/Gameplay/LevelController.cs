@@ -1,5 +1,5 @@
 using UnityEngine;
-using UnityEngine.UI;
+using TMPro;
 
 /// <summary>
 /// Manages the two-phase level loop:
@@ -10,6 +10,23 @@ using UnityEngine.UI;
 /// </summary>
 public class LevelController : MonoBehaviour
 {
+    // ── Singleton ─────────────────────────────────────────────────────────────
+    // LevelController is scene-scoped but lives on the same GO as the
+    // DontDestroyOnLoad GameManager. On scene reload a fresh instance is created;
+    // we destroy the stale old one so it stops responding to events.
+    public static LevelController Instance { get; private set; }
+
+    private void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            // Stale instance from previous scene — remove it so it stops
+            // handling PlayerFinished / PlayerDied events.
+            Destroy(Instance);
+        }
+        Instance = this;
+    }
+
     // ── Phase ─────────────────────────────────────────────────────────────────
     private enum Phase { Sidekick, Hero }
     private Phase _phase;
@@ -26,13 +43,8 @@ public class LevelController : MonoBehaviour
     [SerializeField] private PlacementManager placementManager;
     [SerializeField] private FollowCamera followCamera;
 
-    [Header("UI")]
-    [SerializeField] private Text timerLabel; // replace with TMP_Text if using TextMeshPro
-
     // ── Runtime ───────────────────────────────────────────────────────────────
     private GameObject      _activePlayer;
-    private float           _levelTime;
-    private bool            _timing;
 
     // ── Unity lifecycle ───────────────────────────────────────────────────────
     private void OnEnable()
@@ -51,9 +63,6 @@ public class LevelController : MonoBehaviour
 
     private void Update()
     {
-        if (_timing) _levelTime += Time.deltaTime;
-        UpdateTimerUI();
-
         if (Input.GetKeyDown(KeyCode.R)) RestartLevel();
     }
 
@@ -71,9 +80,6 @@ public class LevelController : MonoBehaviour
         _phase = Phase.Sidekick;
         placementManager?.SetActive(true);
 
-        _levelTime = 0f;
-        _timing    = true;
-
         SpawnPlayer();
     }
 
@@ -85,6 +91,9 @@ public class LevelController : MonoBehaviour
         _activePlayer = Instantiate(prefab, startPoint.position, Quaternion.identity);
 
         followCamera?.SetTarget(_activePlayer.transform);
+
+        if (_phase == Phase.Hero)
+            GameManager.Instance?.OnHeroPhaseStarted();
 
         // Give PlacementManager a live reference to the sidekicker so distance checks work
         if (_phase == Phase.Sidekick)
@@ -100,21 +109,14 @@ public class LevelController : MonoBehaviour
             Debug.Log("[LevelController] Sidekicker finished — switching to Hero phase.");
             _phase = Phase.Hero;
             placementManager?.SetActive(false);
-            _levelTime = 0f;   // reset timer for hero run
             SpawnPlayer();
         }
         else
         {
             Debug.Log("[LevelController] Hero finished! Level complete.");
-            _timing = false;
-            // TODO: show win screen / score
+            placementManager?.SetActive(false);
+            GameManager.Instance?.OnLevelComplete();
         }
     }
 
-    // ── UI ────────────────────────────────────────────────────────────────────
-    private void UpdateTimerUI()
-    {
-        if (timerLabel != null)
-            timerLabel.text = _levelTime.ToString("0.000");
-    }
 }

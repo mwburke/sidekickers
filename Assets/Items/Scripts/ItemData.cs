@@ -28,6 +28,14 @@ public class ItemData : ScriptableObject
     /// </summary>
     public Side[][] requiredSideGroups = new Side[0][];
 
+    /// <summary>
+    /// If true, placement auto-rotates so this item faces away from the
+    /// nearest adjacent ground tile. Used by springs so their launch
+    /// direction is always away from the surface they're mounted on.
+    /// Manual rotation (R) is suppressed when this is enabled.
+    /// </summary>
+    public bool autoRotateToGround = false;
+
     public int[] AllowedRotations => (allowedRotations == null || allowedRotations.Length == 0)
         ? new[] { 0, 1, 2, 3 }
         : allowedRotations;

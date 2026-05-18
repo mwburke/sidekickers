@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 /// <summary>
 /// UI slot for one item type. Click → triggers placement mode.
@@ -10,7 +11,7 @@ public class InventorySlot : MonoBehaviour
 {
     [Header("UI")]
     [SerializeField] private Image itemIcon;
-    [SerializeField] private Text  countLabel;  // swap for TMP_Text if using TextMeshPro
+    [SerializeField] private TMP_Text countLabel;
     [SerializeField] private Button button;
 
     [Header("Data")]
@@ -46,11 +47,18 @@ public class InventorySlot : MonoBehaviour
         Refresh();
     }
 
+    /// <summary>Called by PlacementManager when a placed item is deleted and returned.</summary>
+    public void ReturnOne()
+    {
+        _remaining = Mathf.Min(startingCount, _remaining + 1);
+        Refresh();
+    }
+
     public bool CanPlace() => _remaining > 0 && itemData != null;
 
     private void Refresh()
     {
-        if (itemIcon   != null) itemIcon.sprite  = itemData?.icon;
+        if (itemIcon   != null) { itemIcon.sprite = itemData?.icon; itemIcon.preserveAspect = true; }
         if (countLabel != null) countLabel.text   = _remaining.ToString();
         if (button     != null) button.interactable = CanPlace();
     }

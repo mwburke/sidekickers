@@ -32,11 +32,6 @@ public class PlayerController : MonoBehaviour
     // Decays each frame via friction so the kick feels punchy then fades.
     private Vector2 _extraVelocity;
 
-    // ── Pause ────────────────────────────────────────────────────────────────
-    private bool    _paused;
-    private Vector2 _savedVelocity;
-    private State   _savedState;
-
     // ── Public read ──────────────────────────────────────────────────────────
     public PlayerStats Stats => stats;
     public bool IsGrounded   => _isGrounded;
@@ -65,15 +60,8 @@ public class PlayerController : MonoBehaviour
         GameEventBus.PlayerSpringed -= OnSpringed;
     }
 
-    private void Update()
-    {
-        if (Input.GetKeyDown(KeyCode.Escape)) TogglePause();
-    }
-
     private void FixedUpdate()
     {
-        if (_paused) return;
-
         CheckGround();
         GatherInput(Time.fixedDeltaTime);
         RunStateMachine(Time.fixedDeltaTime);
@@ -249,21 +237,19 @@ public class PlayerController : MonoBehaviour
         _state = State.Air;
     }
 
-    // ── Pause ────────────────────────────────────────────────────────────────
-    private void TogglePause()
+    // ── Collision ─────────────────────────────────────────────────────────────
+    private void OnCollisionEnter2D(Collision2D col)
     {
-        if (_paused)
+        foreach (ContactPoint2D cp in col.contacts)
         {
-            _paused   = false;
-            _velocity = _savedVelocity;
-            _state    = _savedState;
-        }
-        else
-        {
-            _paused        = true;
-            _savedVelocity = _velocity;
-            _savedState    = _state;
-            _velocity      = Vector2.zero;
+            // Normal points downward → player hit a ceiling from below
+            if (cp.normal.y < -0.5f)
+            {
+                if (_velocity.y > 0f)       _velocity.y      = 0f;
+                if (_extraVelocity.y > 0f)  _extraVelocity.y = 0f;
+                if (_state == State.Jumping) SwitchState(State.Air);
+                break;
+            }
         }
     }
 

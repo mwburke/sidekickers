@@ -22,11 +22,11 @@ public class PlayerHealth : MonoBehaviour
     // Springs grant a brief shield (same as Godot design)
     private void OnSpringed(Vector2 dir, float vel) => ActivateShield();
 
-    public void TakeDamage()
+    public void TakeDamage(bool ignoreShield = false)
     {
-        if (_shieldActive)
+        if (_shieldActive && !ignoreShield)
         {
-            ActivateShield(); // re-arm
+            ActivateShield(); // re-arm shield on blocked hit
             return;
         }
         _controller.Die();

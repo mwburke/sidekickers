@@ -81,7 +81,7 @@ namespace TarodevController
 
         private void OnValidate()
         {
-            var potentialPlayer = FindObjectsOfType<PlayerController>();
+            var potentialPlayer = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
             foreach (var player in potentialPlayer)
             {
                 player.OnValidate();

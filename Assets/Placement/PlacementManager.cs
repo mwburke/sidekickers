@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Tilemaps;
-using UnityEngine.UI;
+using TMPro;
 
 /// <summary>
 /// Manages item placement during the Sidekicker phase.
@@ -15,13 +15,14 @@ public class PlacementManager : MonoBehaviour
     [SerializeField] private Tilemap        groundTilemap;
     [SerializeField] private Transform      placedItemsContainer;
     [SerializeField] private Transform      sidekickerTransform;   // for distance check
+    [SerializeField] private InventoryUI    inventoryUI;           // for returning deleted items
 
     [Header("Settings")]
     [SerializeField] private int   maxPlacedItems       = 10;
     [SerializeField] private float maxPlacementDistance = 8f;       // world units from sidekicker
 
     [Header("UI")]
-    [SerializeField] private Text globalCountLabel;   // shows "X / Y items placed"
+    [SerializeField] private TMP_Text globalCountLabel;
 
     // ── Runtime ───────────────────────────────────────────────────────────────
     private ItemData      _currentItem;
@@ -36,6 +37,9 @@ public class PlacementManager : MonoBehaviour
 
     private static readonly Color GreenGhost = new Color(0f, 1f, 0f, 0.5f);
     private static readonly Color RedGhost   = new Color(1f, 0f, 0f, 0.5f);
+
+    // ── Unity lifecycle ───────────────────────────────────────────────────────
+    private void Start() => UpdateCountLabel();
 
     // ── Public API ────────────────────────────────────────────────────────────
     public void SetActive(bool active)
@@ -58,7 +62,7 @@ public class PlacementManager : MonoBehaviour
 
     public void StartPlacement(InventorySlot slot, ItemData item)
     {
-        if (!_active || _placedCount >= maxPlacedItems) return;
+        if (!_active || _placedCount >= maxPlacedItems || slot.Remaining <= 0) return;
         _selectedSlot = slot;
         SetCurrentItem(item);
     }
@@ -66,7 +70,15 @@ public class PlacementManager : MonoBehaviour
     // ── Unity lifecycle ───────────────────────────────────────────────────────
     private void Update()
     {
-        if (!_active || _currentItem == null) return;
+        if (!_active) return;
+
+        if (_currentItem == null)
+        {
+            // Idle mode: right-click deletes a placed item and returns it to inventory
+            if (Input.GetMouseButtonDown(1))
+                TryDeleteAtMouse();
+            return;
+        }
 
         UpdatePreview();
         HandleInput();
@@ -81,11 +93,31 @@ public class PlacementManager : MonoBehaviour
         Vector3 snapped   = groundTilemap.GetCellCenterWorld(cell);
         snapped.z         = 0f;
 
+        // Auto-rotate items that should face away from an adjacent ground tile
+        if (_currentItem != null && _currentItem.autoRotateToGround)
+            _rotationIndex = GetGroundNormalRotation(cell);
+
         _preview.transform.position = snapped;
         _preview.transform.rotation = Quaternion.Euler(0f, 0f, _rotationIndex * 90f);
 
         bool canPlace = CanPlace(cell);
         SetPreviewColor(canPlace ? GreenGhost : RedGhost);
+    }
+
+    /// <summary>
+    /// Returns the rotation index whose transform.up points away from the
+    /// nearest adjacent ground tile (so the item launches / faces outward).
+    /// Index → launch direction: 0=Up, 1=Left, 2=Down, 3=Right
+    /// Priority: ground below (launch up) > above (down) > left (right) > right (left)
+    /// </summary>
+    private int GetGroundNormalRotation(Vector3Int cell)
+    {
+        if (groundTilemap == null) return 0;
+        if (groundTilemap.GetTile(cell + Vector3Int.down)  != null) return 0; // launch up
+        if (groundTilemap.GetTile(cell + Vector3Int.up)    != null) return 2; // launch down
+        if (groundTilemap.GetTile(cell + Vector3Int.left)  != null) return 3; // launch right
+        if (groundTilemap.GetTile(cell + Vector3Int.right) != null) return 1; // launch left
+        return 0; // fallback: up
     }
 
     private void HandleInput()
@@ -97,8 +129,9 @@ public class PlacementManager : MonoBehaviour
             if (CanPlace(cell)) Place(cell);
         }
 
-        // Rotate
-        if (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.R))
+        // Rotate (suppressed when item auto-rotates based on ground adjacency)
+        if ((Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.R))
+            && (_currentItem == null || !_currentItem.autoRotateToGround))
             RotatePreview();
 
         // Cancel
@@ -203,6 +236,47 @@ public class PlacementManager : MonoBehaviour
         _selectedSlot.ConsumeOne();
         UpdateCountLabel();
         ExitPlacementMode();
+    }
+
+    // ── Delete placed item ────────────────────────────────────────────────────
+    /// <summary>
+    /// Right-click in idle mode: find a placed item under the cursor,
+    /// destroy it, refund its slot, and decrement the global count.
+    /// </summary>
+    private void TryDeleteAtMouse()
+    {
+        if (placedItemsContainer == null) return;
+
+        Vector3 mouseWorld = GetMouseWorldPos();
+
+        // Walk placed items and pick the closest one within half a tile (0.5 wu)
+        Transform best      = null;
+        float     bestDist  = 0.5f;
+        foreach (Transform child in placedItemsContainer)
+        {
+            float d = Vector2.Distance(child.position, mouseWorld);
+            if (d < bestDist) { bestDist = d; best = child; }
+        }
+
+        if (best == null) return;
+
+        // Resolve the ItemData from the placed object
+        ItemData itemData = null;
+        if (best.TryGetComponent<IPlaceableItem>(out var placeable))
+            itemData = placeable.ItemData;
+
+        Destroy(best.gameObject);
+        _placedCount = Mathf.Max(0, _placedCount - 1);
+        UpdateCountLabel();
+
+        // Return to the matching inventory slot
+        if (itemData != null && inventoryUI != null)
+        {
+            var slot = inventoryUI.FindSlotForItem(itemData);
+            slot?.ReturnOne();
+        }
+
+        Debug.Log($"[PlacementManager] Deleted placed item: {itemData?.displayName ?? "unknown"}");
     }
 
     // ── Rotation ──────────────────────────────────────────────────────────────
